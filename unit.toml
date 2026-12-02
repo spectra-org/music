@@ -1,0 +1,16 @@
+# The unit's facts (126): what it is, its tier, its decisions and its live test.
+kind = "app"
+tier = "stable"
+what = "Music, podcasts and audiobooks from Navidrome/Subsonic and Audiobookshelf: a service plus its own app window."
+decisions = [72, 74, 83, 86, 100, 108]
+options = [
+  "programs.spectra.music",
+  "programs.spectra.shell.settings.music",
+  "programs.spectra.advanced.services.manage",
+]
+config = "music.toml or config.toml [music]"
+live = [
+  "nix develop -c spectra-org/shell/tools/gallery/render.sh <out> all MusicApp,MusicWindow,MusicAccounts and look at the PNGs (fake data, off-screen)",
+  "a temp service under dbus-run-session (no WAYLAND_DISPLAY/DISPLAY/HYPRLAND_INSTANCE_SIGNATURE), temp XDG_RUNTIME_DIR, XDG_STATE_HOME and SPECTRA_MUSIC_CONFIG on a local navidrome with password_file, SPECTRA_MPV_ARGS=--ao=null",
+  "spectra-music status, sync, play against it: connected, counts, a playing track; never quit/restart/toggle the user's service",
+]

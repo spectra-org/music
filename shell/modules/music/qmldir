@@ -1,0 +1,12 @@
+singleton Music Music.qml
+singleton MusicLink MusicLink.qml
+singleton MusicLayout MusicLayout.qml
+singleton MusicLyrics MusicLyrics.qml
+MusicLists 1.0 MusicLists.qml
+MusicPaged 1.0 MusicPaged.qml
+MusicShortcuts 1.0 MusicShortcuts.qml
+MusicPlace 1.0 MusicPlace.qml
+singleton MusicSearchHistory 1.0 MusicSearchHistory.qml
+MusicAppLink 1.0 MusicAppLink.qml
+MusicSpoken 1.0 MusicSpoken.qml
+singleton MusicAccounts 1.0 MusicAccounts.qml

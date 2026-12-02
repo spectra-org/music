@@ -1,0 +1,10 @@
+singleton Look Look.qml
+AppWindow AppWindow.qml
+SelectionRing SelectionRing.qml
+CalendarMenu CalendarMenu.qml
+SpatialAnim motion/SpatialAnim.qml
+LargeAnim motion/LargeAnim.qml
+EffectsAnim motion/EffectsAnim.qml
+SmallAnim motion/SmallAnim.qml
+SmallColorAnim motion/SmallColorAnim.qml
+MusicAppMain MusicAppMain.qml

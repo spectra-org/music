@@ -1,0 +1,40 @@
+# The docs site's Apps page of the music app (147): how it runs, its accounts
+# and what it supports. Facts from the code; keep it short.
+module = "spectra-music"
+alone = "The window, the player and the CLI"
+shell_adds = "Opens as a drawer, dock panel or widget; the media card"
+
+standalone = [
+  "The window (`spectra-music app`, the launcher entry Spectra Music) and a service that keeps playing when it is closed.",
+  "Media keys and other players' controls through MPRIS; `spectra-music play|pause|next|…` from a terminal or a bind.",
+  "Its own look and scheme in music.toml (`[look]`, `[theme] scheme`).",
+]
+with_shell = [
+  "It can open inside the shell instead of a window: as a sheet, an edge drawer, a dock panel or a desktop widget (`place`).",
+  "The shell's media card and widget control it; the colours and look follow the shell live.",
+  "Sharing mode hides what's playing from a screen share (`[modes] sharing`).",
+]
+accounts = [
+  "Add a server on the app's **Accounts** page (at the foot of the sidebar) or with `spectra-music login <url>`; several servers are merged into one library.",
+  "Passwords and tokens go to the keyring, or come from `password_file` / `password_command` (`api_key_file` / `api_key_command`).",
+]
+
+[services]
+columns = ["Server", "What works", "Sign-in"]
+rows = [
+  [
+    "Navidrome and other Subsonic / OpenSubsonic servers",
+    "Library, playlists, stars, scrobbles, covers, lyrics, similar songs",
+    "User and password (token auth), or an OpenSubsonic API key (Navidrome 0.55+)",
+  ],
+  [
+    "Audiobookshelf",
+    "Podcasts and audiobooks with their progress, authors, series, collections",
+    "OpenID Connect in the browser, or an API token",
+  ],
+  [
+    "LRCLIB",
+    "Synced lyrics when the server has none (`[lyrics] online`)",
+    "None",
+  ],
+]

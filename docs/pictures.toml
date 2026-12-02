@@ -1,0 +1,77 @@
+# The docs site's pictures of the music app (147): gallery `Page` or `Page--cell`.
+showcase = "MusicWindow--float"
+
+# The window's part: its picture, and its visual settings as chips that change
+# only "Your changes" (no picture per value yet).
+[[card]]
+part = "The library"
+title = "The library"
+icon = "library_music"
+[[card.shot]]
+label = "Window"
+shot = "MusicWindow--float"
+caption = "The library as an app window, the navigation in a sidebar, now playing in the right panel."
+
+[[card]]
+part = "The library"
+title = "Where it opens"
+setting = "place"
+
+[[card]]
+part = "The library"
+title = "Navigation"
+setting = "layout.nav"
+
+[[card]]
+part = "The library"
+title = "Now playing"
+setting = "layout.now_playing"
+
+[[card]]
+part = "The library"
+title = "Home shelves"
+setting = "home_look"
+
+[[card]]
+part = "The library"
+title = "Lyrics"
+setting = "lyrics.look"
+
+# The other settings by purpose (a key, or a prefix of keys).
+[[group]]
+title = "The window and where it shows"
+settings = [
+  "enable",
+  "window",
+  "close",
+  "position",
+  "monitor",
+  "modes",
+  "look",
+  "theme",
+]
+
+[[group]]
+title = "Library and layout"
+settings = [
+  "layout",
+  "home",
+  "explicit",
+  "search",
+  "refresh_min",
+  "cover_cache_mb",
+]
+
+[[group]]
+title = "Playback"
+settings = [
+  "audio_rate",
+  "autoplay",
+  "shuffle_button",
+  "player_handover",
+  "lyrics",
+]
+
+[[group]]
+title = "Podcasts and books"
+settings = ["podcasts", "spoken"]

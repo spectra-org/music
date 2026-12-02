@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Spectra Music: a beamed note on a rounded tile, Catppuccin Macchiato. -->
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="#24273a"/>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="none" stroke="#494d64" stroke-width="2"/>
+  <g transform="translate(64 64) scale(0.64) translate(-64 -64)">
+    <circle cx="34" cy="96" r="18" fill="#8aadf4"/>
+    <circle cx="94" cy="86" r="18" fill="#8aadf4"/>
+    <rect x="40" y="52" width="13" height="46" rx="5" fill="#8aadf4"/>
+    <rect x="99" y="40" width="13" height="48" rx="5" fill="#8aadf4"/>
+    <path d="M46 22 L106 10 Q112 9 112 15 V30 Q112 34 106 35 L46 47 Q40 48 40 42 V28 Q40 23 46 22 Z" fill="#c6a0f6"/>
+  </g>
+</svg>
