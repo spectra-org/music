@@ -2,7 +2,8 @@
 showcase = "MusicWindow--float"
 
 # Each part: one picture per value of its visual settings (the chips swap
-# it), the others at their defaults.
+# it), the others at their defaults. `area`: the value's footprint on its
+# chip (where it puts the app, or how the window is laid out).
 [[card]]
 part = "The library"
 title = "Where it opens"
@@ -12,26 +13,31 @@ setting = "place"
 [[card.shot]]
 value = "window"
 shot = "SceneMusicLayouts--window"
+area = "full"
 caption = "An app window, here tiled: the navigation in a sidebar, now playing in the right panel."
 
 [[card.shot]]
 value = "float"
 shot = "SceneMusicPlaces--float"
+area = "center"
 caption = "A box in the middle of the screen, over a dimmed desktop."
 
 [[card.shot]]
 value = "drawer"
 shot = "SceneMusicPlaces--drawer"
+area = "edge"
 caption = "A drawer out of the screen edge."
 
 [[card.shot]]
 value = "dock"
 shot = "SceneMusicPlaces--dock"
+area = "side"
 caption = "A full-height panel on the screen edge; windows make room."
 
 [[card.shot]]
 value = "widget"
 shot = "SceneMusicPlaces--widget"
+area = "corner"
 caption = "A card on the desktop, always there."
 
 [[card]]
@@ -42,18 +48,22 @@ setting = "layout.nav"
 [[card.shot]]
 value = "sidebar"
 shot = "SceneMusicLayouts--window"
+area = "nav-side"
 
 [[card.shot]]
 value = "rail"
 shot = "SceneMusicLayouts--nav-rail"
+area = "nav-rail"
 
 [[card.shot]]
 value = "tabs"
 shot = "SceneMusicLayouts--nav-tabs"
+area = "nav-top"
 
 [[card.shot]]
 value = "bottom"
 shot = "SceneMusicLayouts--nav-bottom"
+area = "nav-bottom"
 
 [[card]]
 part = "The library"
@@ -63,14 +73,17 @@ setting = "layout.now_playing"
 [[card.shot]]
 value = "panel"
 shot = "SceneMusicLayouts--window"
+area = "now-panel"
 
 [[card.shot]]
 value = "bar"
 shot = "SceneMusicLayouts--now-bar"
+area = "now-bar"
 
 [[card.shot]]
 value = "bar+panel"
 shot = "SceneMusicLayouts--now-bar-panel"
+area = "now-both"
 
 [[card]]
 part = "The library"
