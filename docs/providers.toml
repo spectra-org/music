@@ -1,0 +1,27 @@
+# The docs site's providers of the music app (147): grouped by `type`, what
+# each reads from the service and what it sends to it. Facts from the
+# clients' code (crates/music-service/src/subsonic, audiobookshelf,
+# lyrics/lrclib.rs); `setting` names the key that turns one on, if any.
+
+[[provider]]
+type = "Music library"
+name = "Navidrome and other Subsonic / OpenSubsonic servers"
+reads = "Artists, albums, songs, genres, playlists, starred items, random, top and similar songs, covers, lyrics; the audio itself"
+sends = "Stars you set or clear; what you play (now playing and played, as scrobbles)"
+sign_in = "User and password (token auth), or an OpenSubsonic API key (Navidrome 0.55+)"
+
+[[provider]]
+type = "Podcasts and audiobooks"
+name = "Audiobookshelf"
+reads = "Libraries, podcasts and episodes, audiobooks, authors, series, collections, playlists, covers, your listening progress; the audio itself"
+sends = "Listening sessions and progress (position, finished), items you remove from Continue listening; the client name Spectra"
+sign_in = "OpenID Connect in the browser, or an API token"
+
+[[provider]]
+type = "Lyrics"
+name = "LRCLIB (lrclib.net)"
+when = "Only with `[lyrics] online = true` (off by default), for a song your server has no lyrics for"
+reads = "Synced or plain lyrics"
+sends = "The song's artist, title, album and length; no account, no key"
+sign_in = "None"
+setting = "lyrics.online"

@@ -19,22 +19,3 @@ accounts = [
   "Passwords and tokens go to the keyring, or come from `password_file` / `password_command` (`api_key_file` / `api_key_command`).",
 ]
 
-[services]
-columns = ["Server", "What works", "Sign-in"]
-rows = [
-  [
-    "Navidrome and other Subsonic / OpenSubsonic servers",
-    "Library, playlists, stars, scrobbles, covers, lyrics, similar songs",
-    "User and password (token auth), or an OpenSubsonic API key (Navidrome 0.55+)",
-  ],
-  [
-    "Audiobookshelf",
-    "Podcasts and audiobooks with their progress, authors, series, collections",
-    "OpenID Connect in the browser, or an API token",
-  ],
-  [
-    "LRCLIB",
-    "Synced lyrics when the server has none (`[lyrics] online`)",
-    "None",
-  ],
-]
