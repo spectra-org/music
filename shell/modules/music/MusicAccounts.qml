@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import "."
+import "../../core"
 import "../accounts/accounts.js" as Accounts
 
 // The accounts manager's data (the accounts kit's provider): every account from
@@ -149,7 +150,7 @@ Singleton {
     }
     function openServer(a: var): void {
         if (a?.url)
-            Qt.openUrlExternally(a.url);
+            AppScope.openUrl(a.url);
     }
     function copyConfig(a: var): void {
         Quickshell.clipboardText = a?.config ?? "";
@@ -161,7 +162,7 @@ Singleton {
         const u = signin?.step === "browser" ? (signin.url ?? "") : "";
         if (u !== "" && u !== opened && Music.fakeInfo === null) {
             opened = u;
-            Qt.openUrlExternally(u);
+            AppScope.openUrl(u);
         }
     }
 
