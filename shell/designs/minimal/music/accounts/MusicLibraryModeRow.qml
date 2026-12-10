@@ -85,6 +85,7 @@ Item {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         interactive: true
+        tabStop: true
         options: [
             {
                 icon: "",

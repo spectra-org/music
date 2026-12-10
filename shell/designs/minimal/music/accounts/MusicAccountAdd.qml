@@ -130,6 +130,8 @@ AccountServiceAdd {
             visible: !root.abs
             width: parent.width
             userShown: !root.again
+            fillUrl: root.again?.url || urlField.text.trim()
+            fillApp: "Music"
         }
         AccountSwitch {
             visible: !root.again
@@ -145,6 +147,8 @@ AccountServiceAdd {
             width: parent.width
             userShown: !root.again
             userLabel: "Proxy user"
+            fillUrl: root.again?.url || urlField.text.trim()
+            fillApp: "Music"
             passLabel: "Proxy password"
             passHint: ""
             userPlaceholder: root.abs ? "" : "the same as the server's"
@@ -166,6 +170,7 @@ AccountServiceAdd {
 
         Segmented {
             interactive: !root.busy
+            tabStop: true
             track: Theme.surfaceContainerHighest
             options: [
                 {
