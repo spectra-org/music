@@ -12,6 +12,7 @@ impl Worker {
             place: c.place.as_str().into(),
             window: c.window.as_str().into(),
             close: c.close.as_str().into(),
+            decorations: c.decorations.as_str().into(),
             shuffle_button: c.shuffle_button,
             position: c.position.as_str().into(),
             monitor: c.monitor.clone(),

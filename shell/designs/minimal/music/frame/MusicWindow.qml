@@ -24,6 +24,7 @@ AppWindow {
     mode: Music.windowMode
     memory: Paths.stateDir + "/music/window.json"
     escCloses: false
+    decorations: Music.decorations
     preferred: Qt.size(Math.round(Math.min(MusicLook.floatSize.w, (screen?.width ?? MusicLook.floatSize.w) * MusicLook.floatShare)), Math.round(Math.min(MusicLook.floatSize.h, (screen?.height ?? MusicLook.floatSize.h) * MusicLook.floatShare)))
     minimum: Qt.size(MusicLook.windowMin.w, MusicLook.windowMin.h)
     onCloseRequested: Music.closePanel()

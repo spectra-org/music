@@ -7,7 +7,8 @@ import ".."
 
 // The app's header row: the page's name (nav "tabs": the tabs instead),
 // the search pill (compact: a button), Sync all (sync / stop, a red dot on
-// a problem), the look button. Set the width.
+// a problem), the look button; the window's own controls without the
+// desktop's title bar (179 WC1). Set the width.
 //   app:     the MusicApp
 //   compact: buttons only (nav "bottom")
 Item {
@@ -19,6 +20,12 @@ Item {
     readonly property bool tabs: !compact && app?.navStyle === "tabs"
 
     height: Look.control[MusicLook.headerSize]
+
+    // The empty space moves the window when the desktop draws no title
+    // bar (179 WC1); in the shell and on Hyprland it does nothing.
+    WindowDragArea {
+        anchors.fill: parent
+    }
 
     Label {
         visible: !root.tabs
@@ -124,6 +131,11 @@ Item {
             icon: "dashboard_customize"
             accessibleName: "Layout and look"
             onClicked: root.app.lookOpen = !root.app.lookOpen
+        }
+        // The window's own minimize, maximize and close (179 WC1): only in
+        // the app window without the desktop's title bar.
+        WindowControls {
+            anchors.verticalCenter: parent.verticalCenter
         }
     }
 }

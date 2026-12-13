@@ -62,6 +62,15 @@ str_enum!(
     CloseMode { Hide => "hide", Quit => "quit" } default Hide
 );
 str_enum!(
+    /// The app window's title bar and buttons (179 WC1): `auto` draws the
+    /// window's own minimize, maximize and close in its header on a
+    /// floating desktop (KDE, GNOME) and nothing on a tiling one (Hyprland,
+    /// sway, niri, river); `app` always the window's own buttons (no
+    /// desktop title bar); `system` the desktop's title bar; `none`
+    /// neither (the header still moves the window, the edges resize).
+    Decorations { Auto => "auto", App => "app", System => "system", None => "none" } default Auto
+);
+str_enum!(
     /// An edge or a corner (drawer and dock: its edge; widget: its corner).
     Position {
         Left => "left", Right => "right", TopLeft => "top-left", TopRight => "top-right",
@@ -160,6 +169,9 @@ pub struct Config {
     pub window: WindowMode,
     /// Closing the app window: hide (default) or quit.
     pub close: CloseMode,
+    /// With place = "window": the desktop's title bar or the window's own
+    /// buttons.
+    pub decorations: Decorations,
     /// A shuffle button in the playback controls (off by default; S, the
     /// queue header and the page buttons shuffle anyway).
     pub shuffle_button: bool,
@@ -234,6 +246,7 @@ impl Default for Config {
             place: Place::Window,
             window: WindowMode::Float,
             close: CloseMode::Hide,
+            decorations: Decorations::Auto,
             shuffle_button: false,
             position: Position::Right,
             monitor: "main".into(),

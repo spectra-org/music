@@ -32,7 +32,9 @@ Scope {
         active: root.mine && root.made
         MusicWindow {
             open: root.open
-            screen: Quickshell.screens.find(s => s.name === root.lastOn) ?? Quickshell.screens[0]
+            // Without Hyprland the desktop picks the output (a set screen only
+            // misleads its first size and scale).
+            screen: Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") ? (Quickshell.screens.find(s => s.name === root.lastOn) ?? Quickshell.screens[0]) : null
         }
     }
 

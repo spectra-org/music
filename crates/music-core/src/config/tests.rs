@@ -53,6 +53,8 @@ fn window_close_hides_by_default() {
     assert_eq!(Config::default().close, CloseMode::Hide);
     assert_eq!(parse("close = \"quit\"").close.as_str(), "quit");
     assert_eq!(parse("close = \"hide\"").close, CloseMode::Hide);
+    assert_eq!(Config::default().decorations, Decorations::Auto);
+    assert_eq!(parse("decorations = \"app\"").decorations, Decorations::App);
     assert!(toml::from_str::<Config>("close = \"exit\"").is_err());
 }
 

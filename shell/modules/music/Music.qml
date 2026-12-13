@@ -31,6 +31,8 @@ Singleton {
     // With place "window": closing hides the window ("hide", the app keeps
     // running) or ends the app ("quit").
     readonly property string closeMode: info.close === "quit" ? "quit" : "hide"
+    // With place "window": the title bar (179 WC1), AppWindow's decorations.
+    readonly property string decorations: ["app", "system", "none"].includes(info.decorations) ? info.decorations : "auto"
     // A shuffle button in the playback controls (S, the queue header and the
     // page buttons shuffle anyway).
     readonly property bool shuffleButton: info.shuffle_button === true

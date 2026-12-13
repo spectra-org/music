@@ -165,6 +165,10 @@ pub struct MusicInfo {
     /// `hide` (default) or `quit`.
     #[serde(default = "default_close")]
     pub close: String,
+    /// With place `window`: `[music] decorations`, auto (default), app,
+    /// system or none (179).
+    #[serde(default = "default_decorations")]
+    pub decorations: String,
     /// `[music] shuffle_button`: a shuffle button in the
     /// app's playback controls; off by default.
     #[serde(default)]
@@ -227,6 +231,10 @@ fn default_close() -> String {
     "hide".into()
 }
 
+fn default_decorations() -> String {
+    "auto".into()
+}
+
 impl Default for MusicInfo {
     fn default() -> Self {
         MusicInfo {
@@ -234,6 +242,7 @@ impl Default for MusicInfo {
             place: "window".into(),
             window: default_window(),
             close: default_close(),
+            decorations: default_decorations(),
             shuffle_button: false,
             position: "right".into(),
             monitor: "main".into(),
