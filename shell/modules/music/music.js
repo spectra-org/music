@@ -47,6 +47,16 @@ function errorText(kind) {
         })[kind] ?? (kind ? "Error: " + kind : "Error");
 }
 
+// Why the player (mpv) is not running, for people; "" while it is fine.
+function playerErrorText(kind) {
+    return ({
+            not_found: "Can't play: mpv not found",
+            start: "Can't play: mpv could not be started",
+            no_ipc: "Can't play: mpv did not answer",
+            crashed: "The player stopped; restarting it"
+        })[kind] ?? (kind ? "Can't play" : "");
+}
+
 // The sorts of the Albums and Songs pages.
 const sorts = [
     {

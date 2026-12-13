@@ -45,12 +45,7 @@ Singleton {
     readonly property string error: info.error ?? ""
     // The player (mpv) is not running: why; "" while it is fine.
     readonly property string playerError: info.error === "player" ? (info.player_error ?? "start") : ""
-    readonly property string playerErrorText: ({
-            not_found: "Can't play: mpv not found",
-            start: "Can't play: mpv could not be started",
-            no_ipc: "Can't play: mpv did not answer",
-            crashed: "The player stopped; restarting it"
-        })[playerError] ?? (playerError !== "" ? "Can't play" : "")
+    readonly property string playerErrorText: Words.playerErrorText(playerError)
     // The local library store.
     // Every account: name, kind, status, media kinds, features. The app shows
     // a feature only where some account has it.
