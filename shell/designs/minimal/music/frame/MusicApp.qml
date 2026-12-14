@@ -247,14 +247,26 @@ FocusScope {
     }
     readonly property real navWidth: sidebar.visible ? sidebar.width + root.gap : rail.visible ? rail.width + root.gap : 0
 
+    // Beside a right panel or sheet the window's own controls (179 WC1)
+    // sit in the window's top-right corner, above it, at the header's height.
+    WindowControls {
+        id: corner
+        visible: shown && root.ok && (panel.visible || sheet.visible)
+        width: visible ? implicitWidth : 0
+        anchors.right: parent.right
+        anchors.rightMargin: root.pad
+        y: root.areaTop + (header.height - height) / 2
+    }
+    readonly property real sideTop: root.areaTop + (corner.visible ? header.height + root.gap : 0)
+
     MusicNowPanel {
         id: panel
         visible: root.ok && root.showPanel
         anchors.right: parent.right
         anchors.rightMargin: root.pad
-        y: root.areaTop
+        y: root.sideTop
         width: MusicLook.panel
-        height: root.areaBottom - root.areaTop
+        height: root.areaBottom - y
         app: root
         controls: root.layout.nowPlaying === "panel"
         dpr: root.dpr
@@ -264,8 +276,8 @@ FocusScope {
         visible: root.ok && root.editSheet
         anchors.right: parent.right
         anchors.rightMargin: root.pad
-        y: root.areaTop
-        height: root.areaBottom - root.areaTop
+        y: root.sideTop
+        height: root.areaBottom - y
         app: root
     }
     readonly property real sideWidth: panel.visible ? panel.width + root.gap : sheet.visible ? sheet.width + root.gap : 0

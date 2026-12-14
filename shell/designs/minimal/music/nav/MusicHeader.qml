@@ -133,9 +133,12 @@ Item {
             onClicked: root.app.lookOpen = !root.app.lookOpen
         }
         // The window's own minimize, maximize and close (179 WC1): only in
-        // the app window without the desktop's title bar.
+        // the app window without the desktop's title bar; beside a right
+        // panel MusicApp puts them in the window's top-right corner.
         WindowControls {
             anchors.verticalCenter: parent.verticalCenter
+            visible: shown && (root.app?.sideWidth ?? 0) === 0
+            width: visible ? implicitWidth : 0
         }
     }
 }
