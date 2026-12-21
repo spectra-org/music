@@ -10,6 +10,11 @@
 //! browser shows that it can't connect, and the address with the code is
 //! pasted here. The code is useless without ABS's cookie and the PKCE
 //! verifier, which never leave this process.
+//!
+//! A server that refuses `spectramusic://oauth` (a default ABS allows only
+//! its phone app's `audiobookshelf://oauth`) is asked again with that one;
+//! the package's handler takes both, and only an address with this
+//! attempt's state is ever used.
 
 use std::time::Duration;
 
@@ -23,6 +28,9 @@ use crate::http::{Basic, Transport};
 /// Handed back by the package's link handler (`spectra-music login
 /// --callback`).
 pub const APP_REDIRECT: &str = "spectramusic://oauth";
+/// Audiobookshelf's default allowed address (its phone app's): tried when
+/// a server refuses ours. The package's handler takes it too.
+pub const ABS_REDIRECT: &str = "audiobookshelf://oauth";
 /// Pasted by hand: no handler needed.
 pub const PASTE_REDIRECT: &str = "http://localhost/spectra-music";
 
@@ -58,13 +66,30 @@ pub async fn login(
         open,
         paste,
         mut back,
-        redirect,
+        mut redirect,
         wait,
         say,
     } = b;
     let version = server::status(t, base, basic).await?;
     let pkce = Pkce::new();
-    let started = server::start(t, base, basic, &redirect, &pkce).await?;
+    let started = match server::start(t, base, basic, &redirect, &pkce).await {
+        // A default ABS allows only its own app's address: the package's
+        // link handler takes that one too (only our state is ever used).
+        Err(OidcError::RedirectRejected(_)) if redirect == APP_REDIRECT => {
+            match server::start(t, base, basic, ABS_REDIRECT, &pkce).await {
+                Ok(s) => {
+                    redirect = ABS_REDIRECT.into();
+                    s
+                }
+                // Neither allowed: ours is the one to add.
+                Err(OidcError::RedirectRejected(_)) => {
+                    return Err(OidcError::RedirectRejected(APP_REDIRECT.into()));
+                }
+                Err(e) => return Err(e),
+            }
+        }
+        r => r?,
+    };
     say(&format!(
         "Log in to Audiobookshelf in the browser (opening it now; else open this):\n{}\n",
         started.auth_url

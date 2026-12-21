@@ -123,6 +123,19 @@ fn command(browser: Option<&str>, url: &str) -> Command {
     c
 }
 
+/// Whether the link handler hands `address` to a waiting login: our own
+/// `spectramusic://`, or Audiobookshelf's default return address
+/// (`audiobookshelf://oauth`) carrying a `state`. The login uses only one
+/// whose state is its own; anything else is never passed on.
+pub fn takes(address: &str) -> bool {
+    let a = address.trim();
+    let lower = a.to_ascii_lowercase();
+    if lower.starts_with("spectramusic://") {
+        return true;
+    }
+    lower.starts_with("audiobookshelf://oauth")
+        && crate::login::abs::pkce::param(a, "state").is_some_and(|s| !s.is_empty())
+}
 /// Whether the `spectramusic://` handler is installed (its desktop entry
 /// in `$XDG_DATA_HOME` or `$XDG_DATA_DIRS`).
 pub fn handler_installed(env: &dyn Fn(&str) -> Option<OsString>) -> bool {
@@ -221,5 +234,16 @@ mod tests {
         assert!(!handler_installed(&env(dirs.clone())));
         std::fs::write(apps.join(HANDLER), "").unwrap();
         assert!(handler_installed(&env(dirs)));
+    }
+
+    #[test]
+    fn the_handler_takes_only_sign_in_addresses() {
+        assert!(takes("spectramusic://oauth?code=c&state=s"));
+        assert!(takes("audiobookshelf://oauth?code=c&state=s"));
+        assert!(takes("audiobookshelf://oauth?error=denied&state=s"));
+        // Another app's link to the official phone app: not a sign-in.
+        assert!(!takes("audiobookshelf://oauth?code=c"));
+        assert!(!takes("audiobookshelf://item/123"));
+        assert!(!takes("https://example.invalid/?state=s"));
     }
 }

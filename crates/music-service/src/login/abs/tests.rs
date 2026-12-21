@@ -9,7 +9,7 @@ use std::time::Duration;
 use spectra_rt::sync::mpsc::{UnboundedSender, unbounded_channel};
 use spectra_secret::{FakeStore, SecretStore};
 
-use super::browser::{APP_REDIRECT, PASTE_REDIRECT};
+use super::browser::{ABS_REDIRECT, APP_REDIRECT, PASTE_REDIRECT};
 use super::pkce::{challenge, param};
 use super::*;
 use crate::http::{Request, Response};
@@ -27,6 +27,8 @@ struct Abs {
     /// What `/auth/openid` was asked: state, challenge.
     asked: Option<(String, String)>,
     verifier_ok: Option<bool>,
+    /// Every `redirect_uri` `/auth/openid` was asked with, in turn.
+    redirects: Vec<String>,
 }
 
 fn status(body: &str, ct: &str, code: u16) -> Response {
@@ -49,6 +51,7 @@ fn reply(abs: &Mutex<Abs>, r: &Request) -> Response {
             a.auth_methods
         )),
         "/auth/openid" => {
+            a.redirects.push(q("redirect_uri"));
             if !a.allowed.contains(&q("redirect_uri")) {
                 return status("Invalid redirect_uri", "text/html", 400);
             }
@@ -293,7 +296,12 @@ async fn wait_runs_out() {
 #[spectra_rt::test]
 async fn redirect_not_allowed_says_where_to_add_it() {
     let (run, _) = run(
-        abs_allowing(PASTE_REDIRECT),
+        // Neither ours nor ABS's default allowed: ours is named.
+        Abs {
+            allowed: vec![PASTE_REDIRECT.into()],
+            auth_methods: r#"["openid"]"#,
+            ..Default::default()
+        },
         APP_REDIRECT,
         logs_in,
         MIN,
@@ -476,4 +484,70 @@ async fn abs_own_answers_are_not_a_proxy() {
         .await
         .err();
     assert_eq!(e, Some(OidcError::ProxyInFront));
+}
+
+/// A default ABS allows only its own app's `audiobookshelf://oauth`: ours
+/// is refused, the login tries ABS's at once and goes on.
+#[spectra_rt::test]
+async fn refused_return_address_falls_back_to_abs_default() {
+    let abs = Abs {
+        allowed: vec![ABS_REDIRECT.into()],
+        auth_methods: r#"["openid"]"#,
+        ..Default::default()
+    };
+    fn logs_in_abs(url: &str, tx: &UnboundedSender<String>) {
+        let s = param(url, "state").unwrap();
+        tx.send(format!("{ABS_REDIRECT}?code=fake-code&state={s}"))
+            .unwrap();
+    }
+    let (got, seen) = run(abs, APP_REDIRECT, logs_in_abs, MIN, &[]).await;
+    assert!(got.r.is_ok(), "{:?}", got.r.err());
+    assert_eq!(
+        seen.lock().unwrap().redirects,
+        [APP_REDIRECT.to_string(), ABS_REDIRECT.to_string()]
+    );
+    assert_eq!(
+        got.opened.len(),
+        1,
+        "the page opens once, after the fallback"
+    );
+    assert_eq!(
+        got.store.items.lock().unwrap()["music/books"],
+        "fake-access"
+    );
+    // Without the link handler (pasting) there is nothing to fall back to.
+    let abs = Abs {
+        allowed: vec![ABS_REDIRECT.into()],
+        auth_methods: r#"["openid"]"#,
+        ..Default::default()
+    };
+    let (got, seen) = run(abs, PASTE_REDIRECT, logs_in, MIN, &[]).await;
+    assert_eq!(
+        got.r.err(),
+        Some(LoginError::Oidc(OidcError::RedirectRejected(
+            PASTE_REDIRECT.into()
+        )))
+    );
+    assert_eq!(seen.lock().unwrap().redirects.len(), 1);
+}
+
+/// Another app's `audiobookshelf://` link (another state) is never used.
+#[spectra_rt::test]
+async fn a_stray_audiobookshelf_link_is_ignored() {
+    fn stray_then_ours(url: &str, tx: &UnboundedSender<String>) {
+        tx.send(format!("{ABS_REDIRECT}?code=evil&state=not-ours"))
+            .unwrap();
+        let s = param(url, "state").unwrap();
+        tx.send(format!("{ABS_REDIRECT}?code=fake-code&state={s}"))
+            .unwrap();
+    }
+    let abs = Abs {
+        allowed: vec![ABS_REDIRECT.into()],
+        auth_methods: r#"["openid"]"#,
+        ..Default::default()
+    };
+    let (got, seen) = run(abs, APP_REDIRECT, stray_then_ours, MIN, &[]).await;
+    assert!(got.r.is_ok(), "{:?}", got.r.err());
+    assert_eq!(seen.lock().unwrap().verifier_ok, Some(true));
+    assert!(got.said.iter().any(|s| s.contains("another login attempt")));
 }

@@ -37,14 +37,15 @@ stdenvNoCC.mkDerivation {
             categories = ["AudioVideo" "Audio" "Player"];
             startupWMClass = "spectra-music"; # the app's app id
         })
-        # Audiobookshelf's OAuth redirects to spectramusic://oauth?code=…; this hands it to the waiting login.
+        # Audiobookshelf's OAuth redirects to spectramusic://oauth?code=… (or, on a server that allows
+        # only its phone app's, audiobookshelf://oauth); this hands it to the waiting login, by its state.
         (makeDesktopItem {
             name = "spectra-music-login";
             desktopName = "Spectra Music login";
             comment = "Hands a browser login back to spectra-music login";
             exec = "spectra-music login --callback %u";
             noDisplay = true;
-            mimeTypes = ["x-scheme-handler/spectramusic"];
+            mimeTypes = ["x-scheme-handler/spectramusic" "x-scheme-handler/audiobookshelf"];
         })
     ];
 

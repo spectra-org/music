@@ -186,7 +186,7 @@ Singleton {
             store: "The library store failed",
             not_keyring: "Signed in by file or command: change it in music.toml",
             no_openid: "OpenID Connect is not on in Audiobookshelf",
-            redirect_rejected: "Audiobookshelf does not allow the sign-in to come back to " + (a?.redirect || "this app") + ". An admin adds it under Settings › Authentication › OpenID Connect › Allowed Mobile Redirect URIs; or sign in with a password or an API key.",
+            redirect_rejected: "Audiobookshelf does not allow the sign-in to come back to " + (a?.redirect || "this app") + (a?.redirect === "spectramusic://oauth" ? " (nor to its own app's audiobookshelf://oauth)" : "") + ". An admin adds it under Settings › Authentication › OpenID Connect › Allowed Mobile Redirect URIs; or sign in with a password or an API key.",
             wrong_password: "Wrong user or password",
             session_lost: "Audiobookshelf lost the sign-in; try again",
             proxy_in_front: "A login page answered instead of Audiobookshelf"

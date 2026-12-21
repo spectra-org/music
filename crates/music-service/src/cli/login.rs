@@ -149,10 +149,27 @@ pub async fn login(a: Args) -> anyhow::Result<()> {
 }
 
 /// `login --callback <address>`: what the `spectramusic://` handler runs.
+/// The link handler: hands a sign-in address to the waiting login. An
+/// `audiobookshelf://` link is also Audiobookshelf's phone app's: one that
+/// is no sign-in, or comes while none waits, is ignored (never acted on).
 pub async fn callback(address: &str) -> anyhow::Result<()> {
+    if !oauth::takes(address) {
+        eprintln!("spectra-music: not a sign-in address; ignored");
+        return Ok(());
+    }
     let path = paths::login_socket(&paths::env).context("XDG_RUNTIME_DIR is unset")?;
-    oauth::forward(&path, address).await?;
-    Ok(())
+    match oauth::forward(&path, address).await {
+        Err(_)
+            if !address
+                .trim()
+                .to_ascii_lowercase()
+                .starts_with("spectramusic://") =>
+        {
+            eprintln!("spectra-music: no sign-in is waiting; ignored");
+            Ok(())
+        }
+        r => Ok(r?),
+    }
 }
 
 pub async fn logout(name: &str) -> anyhow::Result<()> {

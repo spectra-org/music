@@ -235,7 +235,7 @@ AccountServiceAdd {
         AccountWait {
             visible: root.method === "browser" && root.signin?.step === "browser"
             width: parent.width
-            text: "Finish signing in in your browser. Your Audiobookshelf must allow " + (root.signin?.redirect ?? "spectramusic://oauth") + " under Settings › Authentication › OpenID Connect › Allowed Mobile Redirect URIs. Waiting (5 min at most)…"
+            text: "Finish signing in in your browser. Waiting (5 min at most)…"
         }
         AccountFormField {
             visible: root.method === "browser" && root.signin?.step === "browser"

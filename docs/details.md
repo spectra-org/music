@@ -42,11 +42,17 @@ Audiobookshelf (086): `spectra-music login <url> --kind audiobookshelf`
 opens ABS's OpenID Connect login (e.g. Authelia) in the browser (`$BROWSER`,
 else `xdg-open`) and stores the access and refresh token in the keyring
 (`music/<name>`, `music/<name>/refresh`; the service renews the access
-token itself). ABS must allow the address it sends the browser back to:
-Settings > Authentication > OpenID Connect > Allowed Mobile Redirect URIs,
-add `spectramusic://oauth` (handed back by the package's link handler) and
-`http://localhost/spectra-music` (without the handler, e.g. a dev build: the
-browser can't reach it, paste that address into the terminal). ABS refuses
+token itself). ABS must allow the address it sends the browser back to
+(Settings > Authentication > OpenID Connect > Allowed Mobile Redirect URIs).
+With the package's link handler the login asks for `spectramusic://oauth`;
+a server that refuses it (a default ABS allows only its phone app's
+`audiobookshelf://oauth`) is asked again at once with that one, so a
+default ABS needs no change. The handler takes both schemes; it hands an
+`audiobookshelf://` link on only with a `state`, and the waiting login uses
+only its own state (another app's link, or one while no login waits, is
+ignored). Without the handler (a dev build) add
+`http://localhost/spectra-music`: the browser can't reach it, paste that
+address into the terminal. ABS refuses
 addresses with a port, so no loopback listener. `--redirect app|paste|<uri>`
 picks one (default: app when the handler is installed). `--token`: paste an
 API token instead (Settings > API Keys).
@@ -59,7 +65,7 @@ an API key always. The proxy fields ("A login page in front") show only
 once the test met a login Spectra can answer: a 401 with
 `WWW-Authenticate: Basic`, or a redirect to a login on another host; a
 redirect on the server's own host is the wrong address, a refusal without
-Basic `blocked`. A refused redirect address is named in the error.
+Basic `blocked`. A return address refused (ours and ABS's default) is named in the error.
 
 Accounts (100, 106): accounts live in the app, in `music/accounts.json` in
 the state dir (the accounts kit, [`kit: crates/accounts`](https://github.com/spectra-org/kit/blob/master/crates/accounts)); add them on the
