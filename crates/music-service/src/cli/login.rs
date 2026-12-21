@@ -113,6 +113,7 @@ pub async fn login(a: Args) -> anyhow::Result<()> {
             proxy: a.proxy,
             abs,
             token: a.token,
+            password: false,
         },
         crate::system_transport(),
         crate::subsonic::random_salt(),

@@ -87,14 +87,9 @@ async fn what_is_in_front_or_not_there() {
     for (status, ct, body, b, want) in [
         (404, "text/plain", "", None, "not_found"),
         (302, "text/html", "", None, "not_subsonic"),
-        (401, "text/html", "<html>login</html>", None, "login_page"),
-        (
-            401,
-            "text/html",
-            "<html>login</html>",
-            basic.clone(),
-            "proxy_auth",
-        ),
+        // A 401 without HTTP Basic is no login Spectra can answer.
+        (401, "text/html", "<html>login</html>", None, "blocked"),
+        (403, "text/html", "", basic.clone(), "blocked"),
         (
             200,
             "text/html",
@@ -212,4 +207,62 @@ async fn audiobookshelf_without_openid_and_not_abs() {
     let (t, _) = fake(|_| reply(200, "application/json", OK));
     let c = run(&t, &salt(), abs(None)).await;
     assert_eq!(c.problem.as_deref(), Some("not_abs"));
+}
+
+#[spectra_rt::test]
+async fn only_http_basic_in_front_asks_for_a_proxy_login() {
+    let basic_401 = |_: &Request| {
+        Ok(Response {
+            status: 401,
+            content_type: Some("text/html".into()),
+            body: b"<html>401</html>".to_vec(),
+            headers: vec![("www-authenticate".into(), "Basic realm=\"x\"".into())],
+        })
+    };
+    let (t, _) = fake(basic_401);
+    let c = run(&t, &salt(), abs(None)).await;
+    assert_eq!(c.problem.as_deref(), Some("login_page"));
+    let mut with = abs(None);
+    with.basic = Some(Basic {
+        user: "me".into(),
+        password: "x".into(),
+    });
+    let (t, _) = fake(basic_401);
+    assert_eq!(
+        run(&t, &salt(), with).await.problem.as_deref(),
+        Some("proxy_auth")
+    );
+    // A redirect to Audiobookshelf's own login page (the web UI's address
+    // was given) is the wrong address, not a proxy.
+    let (t, _) = fake(|_| {
+        Ok(Response {
+            status: 302,
+            headers: vec![(
+                "location".into(),
+                "https://abs.example.invalid/audiobookshelf/login".into(),
+            )],
+            ..Default::default()
+        })
+    });
+    assert_eq!(
+        run(&t, &salt(), abs(None)).await.problem.as_deref(),
+        Some("not_abs")
+    );
+}
+
+#[spectra_rt::test]
+async fn audiobookshelf_says_how_one_signs_in() {
+    for (methods, local, openid) in [
+        (r#"["local","openid"]"#, true, true),
+        (r#"["openid"]"#, false, true),
+        (r#"["local"]"#, true, false),
+    ] {
+        let body = format!(
+            r#"{{"app":"audiobookshelf","serverVersion":"2.30.0","authMethods":{methods}}}"#
+        );
+        let (t, _) = fake(move |_| reply(200, "application/json", &body));
+        let c = run(&t, &salt(), abs(None)).await;
+        assert!(c.ok, "{c:?}");
+        assert_eq!((c.local, c.openid), (local, openid), "{methods}");
+    }
 }

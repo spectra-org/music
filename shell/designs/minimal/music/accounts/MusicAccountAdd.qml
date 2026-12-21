@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../../../../core"
 import "../../../../modules/music"
+import "../../../../modules/accounts/accounts.js" as Accounts
 import "../../blocks"
 import "../../accounts"
 import "../.."
@@ -11,7 +12,8 @@ import ".."
 // Adding an account, or signing one in again: 1 the kind
 // (only built ones: Subsonic, Audiobookshelf), 2 the server (address,
 // name, user and password; a proxy in front), 3 the sign-in
-// (Audiobookshelf: the browser or a pasted API token). The service checks
+// (Audiobookshelf: what its test found: the browser with OpenID Connect,
+// its user and password with local, an API key always). The service checks
 // it (a ping), stores the secrets in the keyring and keeps the account in
 // music/accounts.json; it never writes music.toml.
 //   again:  an account to sign in again (null: a new one)
@@ -23,6 +25,14 @@ AccountServiceAdd {
     readonly property bool abs: kind === "audiobookshelf"
     property string method: "browser"
     property bool proxy: again?.proxy ?? false
+    // A login in front that Spectra can answer (HTTP Basic, or a portal
+    // on another host), as the test found it: only then the proxy fields.
+    readonly property bool loginInFront: proxy || ["login_page", "proxy_auth"].includes(check?.problem ?? "")
+    // Audiobookshelf's sign-ins as the test found them (its authMethods):
+    // the browser with OpenID Connect, user and password with local, an API
+    // key always; untested (signing in again, or not tested): all three.
+    readonly property bool probed: abs && check?.step === "done" && check.ok === true
+    readonly property var methods: ["browser", "password", "token"].filter(m => !probed || m === "token" || (m === "browser" ? check.openid : check.local) === true)
 
     service: MusicAccounts
     // A new account starts at the kind; signing in again at the password
@@ -31,14 +41,15 @@ AccountServiceAdd {
     lastStep: abs ? 3 : 2
     name: again ? again.name : nameField.text.trim()
     errorExtra: ({
-            kind: kind
+            kind: kind,
+            redirect: signin?.redirect ?? ""
         })
     formValues: ({
             kind: kind,
             name: name,
             url: urlField.text.trim(),
-            username: login.user.trim(),
-            password: login.password,
+            username: (abs ? absLogin.user : login.user).trim(),
+            password: abs ? absLogin.password : login.password,
             proxy: proxy,
             proxy_username: proxyLogin.user.trim(),
             proxy_password: proxyLogin.password,
@@ -47,11 +58,17 @@ AccountServiceAdd {
         })
     formKey: JSON.stringify([kind, urlField.text, nameField.text, login.user, login.password, proxy, proxyLogin.user, proxyLogin.password])
     testable: urlField.text.trim() !== ""
+    fieldProblems: step === 2 && !again ? ({
+            url: Accounts.urlProblem(urlField.text),
+            name: Accounts.nameProblem(nameField.text, MusicAccounts.list.map(a => a.name))
+        }) : ({})
     stage: step + method
     labels: again ? (abs ? ["Sign in"] : ["Password"]) : ["Kind", "Server", abs ? "Sign in" : "Done"]
     title: again ? "Sign in to " + again.name + (again.login === "needed" ? "" : " again") : "Add an account"
     browserAgain: step === 3 && signin?.step === "browser" && method === "browser"
     primaryText: step === 1 || (step === 2 && abs) ? "Next" : step === 3 && method === "browser" ? "Sign in with the browser" : again ? "Sign in" : "Add"
+    onMethodsChanged: if (!methods.includes(method))
+        method = methods[0]
 
     // 1 · The kind (only what is built).
     Grid {
@@ -107,6 +124,9 @@ AccountServiceAdd {
             AccountFormField {
                 width: (parent.width - Look.space.md) * 2 / 3
                 label: "Server address"
+                field: urlField
+                problem: root.problemOf("url")
+                showAll: root.showProblems
                 Field {
                     id: urlField
                     width: parent.width
@@ -117,6 +137,9 @@ AccountServiceAdd {
             AccountFormField {
                 width: (parent.width - Look.space.md) / 3
                 label: "Name"
+                field: nameField
+                problem: root.problemOf("name")
+                showAll: root.showProblems
                 Field {
                     id: nameField
                     width: parent.width
@@ -134,7 +157,7 @@ AccountServiceAdd {
             fillApp: "Music"
         }
         AccountSwitch {
-            visible: !root.again
+            visible: !root.again && root.loginInFront
             width: parent.width
             text: "A login page in front"
             hint: "Authelia or HTTP Basic"
@@ -172,23 +195,36 @@ AccountServiceAdd {
             interactive: !root.busy
             tabStop: true
             track: Theme.surfaceContainerHighest
-            options: [
-                {
-                    icon: "open_in_browser",
-                    text: "Sign in with the browser"
-                },
-                {
-                    icon: "key",
-                    text: "Paste an API token"
-                }
-            ]
-            current: root.method === "token" ? 1 : 0
-            onPicked: i => root.method = i === 1 ? "token" : "browser"
+            readonly property var words: ({
+                    browser: {
+                        icon: "open_in_browser",
+                        text: "Browser"
+                    },
+                    password: {
+                        icon: "password",
+                        text: "User and password"
+                    },
+                    token: {
+                        icon: "key",
+                        text: "API key"
+                    }
+                })
+            options: root.methods.map(m => words[m])
+            current: Math.max(0, root.methods.indexOf(root.method))
+            onPicked: i => root.method = root.methods[i]
+        }
+        AccountUserPass {
+            id: absLogin
+            visible: root.method === "password"
+            width: parent.width
+            fillUrl: root.again?.url || urlField.text.trim()
+            fillApp: "Music"
+            passHint: "Only to sign in: Audiobookshelf's token goes to the keyring."
         }
         AccountFormField {
             visible: root.method === "token"
             width: parent.width
-            label: "API token (Audiobookshelf: Settings › API Keys)"
+            label: "API key (Audiobookshelf: Settings › API Keys)"
             Field {
                 id: tokenField
                 width: parent.width

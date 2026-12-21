@@ -21,6 +21,8 @@ pub enum OidcError {
     Refused(String),
     /// ABS refused the account after the provider's login.
     NotAllowed,
+    /// ABS refused its own user and password.
+    WrongPassword,
     /// ABS no longer knew the login (its session cookie).
     SessionLost,
     /// The provider sent an error back (`error=`).
@@ -65,6 +67,7 @@ impl fmt::Display for OidcError {
                 "Audiobookshelf refused the account after the login (no such user there with auto-register off, \
                  an inactive user, or a missing group claim)",
             ),
+            Self::WrongPassword => f.write_str("Audiobookshelf refused the user or password"),
             Self::SessionLost => f.write_str("Audiobookshelf no longer knew this login; run it again"),
             Self::Denied(why) => write!(f, "the login was refused: {why}"),
             Self::TimedOut(m) => write!(f, "no login came back within {m} minutes"),

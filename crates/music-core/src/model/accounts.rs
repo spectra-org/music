@@ -149,6 +149,9 @@ pub struct MusicAccountCheck {
     pub open_subsonic: bool,
     /// Audiobookshelf offers the browser sign-in (OpenID Connect).
     pub openid: bool,
+    /// Audiobookshelf takes a user and password (`local` in its
+    /// `authMethods`).
+    pub local: bool,
     /// The first answer's time.
     pub latency_ms: Option<u64>,
     /// Without `ok`: a kind (`tls`, `dns`, `connection`, `timeout`,

@@ -51,6 +51,16 @@ addresses with a port, so no loopback listener. `--redirect app|paste|<uri>`
 picks one (default: app when the handler is installed). `--token`: paste an
 API token instead (Settings > API Keys).
 
+The add form (Accounts page) tests the server first and offers only the
+sign-ins its `/status` lists (`authMethods`): the browser with `openid`,
+ABS's own user and password with `local` (`POST /login` with
+`x-return-tokens: true`; the tokens go to the keyring, never the password),
+an API key always. The proxy fields ("A login page in front") show only
+once the test met a login Spectra can answer: a 401 with
+`WWW-Authenticate: Basic`, or a redirect to a login on another host; a
+redirect on the server's own host is the wrong address, a refusal without
+Basic `blocked`. A refused redirect address is named in the error.
+
 Accounts (100, 106): accounts live in the app, in `music/accounts.json` in
 the state dir (the accounts kit, [`kit: crates/accounts`](https://github.com/spectra-org/kit/blob/master/crates/accounts)); add them on the
 Accounts page (sidebar foot) or with `spectra-music login`, secrets in the

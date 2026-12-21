@@ -9,11 +9,13 @@
 //! 3. `GET /auth/openid/callback?state=…&code=…&code_verifier=…` with the
 //!    cookie answers the user with an access and a refresh token (2.26+),
 //!    or before that a token that never expires.
+//!
+//! Also ABS's own user and password (`password`), as its web login.
 
 use super::error::{OidcError, plain};
 use super::pkce::{Pkce, param};
 use crate::audiobookshelf::raw;
-use crate::http::{Basic, Request, Response, Transport};
+use crate::http::{Basic, Method, Request, Response, Transport};
 use crate::subsonic::encode;
 
 /// Where ABS sends the browser.
@@ -105,15 +107,27 @@ pub async fn start(
         400 if text.contains("redirect_uri") => {
             return Err(OidcError::RedirectRejected(redirect.into()));
         }
+        // ABS's own refusals are short texts (Express sends them as html).
+        400 => return Err(OidcError::Refused(text)),
         401 | 403 => return Err(proxy(basic)),
         404 => return Err(OidcError::NoOpenId),
         _ if html(&r) => return Err(proxy(basic)),
         _ => return Err(OidcError::Refused(text)),
     }
     let location = r.header("location").unwrap_or_default().to_string();
-    // ABS passes our state on to the provider; a redirect without it is a
-    // proxy's login page.
+    // ABS passes our state on to the provider. A redirect without it on
+    // ABS's own host is ABS sending an error to its web login page; on
+    // another host a proxy's login page.
     if param(&location, "state").as_deref() != Some(pkce.state.as_str()) {
+        if !location.contains("://")
+            || crate::check::host_of(&location) == crate::check::host_of(base)
+        {
+            return Err(OidcError::Refused(
+                param(&location, "error")
+                    .map(|e| plain(&e))
+                    .unwrap_or_else(|| "it did not start the browser sign-in".into()),
+            ));
+        }
         return Err(proxy(basic));
     }
     let cookies: Vec<&str> = r
@@ -165,6 +179,42 @@ pub async fn exchange(
         401 => return Err(OidcError::NotAllowed),
         403 => return Err(proxy(basic)),
         _ => return Err(OidcError::Refused(text)),
+    }
+    let reply: raw::LoginReply =
+        serde_json::from_slice(&r.body).map_err(|_| OidcError::BadReply)?;
+    let (access, refresh) = reply.user.tokens().ok_or(OidcError::BadReply)?;
+    Ok(Tokens { access, refresh })
+}
+
+/// ABS's own user and password (`local` on): `POST /login` with
+/// `x-return-tokens: true` (else ABS keeps the refresh token in a cookie)
+/// answers the access and refresh token (2.26+), or before that a token
+/// that never expires.
+pub async fn password(
+    t: &Transport,
+    base: &str,
+    basic: &Option<Basic>,
+    user: &str,
+    pass: &str,
+) -> Result<Tokens, OidcError> {
+    let body = serde_json::json!({ "username": user, "password": pass });
+    let req = Request {
+        method: Method::Post,
+        body: Some(body.to_string().into_bytes()),
+        headers: vec![("x-return-tokens".into(), "true".into())],
+        ..Request::get(format!("{base}/login"), basic.clone())
+    };
+    let r = t(req).await.map_err(|_| OidcError::Net)?;
+    match r.status {
+        200 => {}
+        401 if basic.is_none() && r.header("www-authenticate").is_some() => {
+            return Err(OidcError::ProxyInFront);
+        }
+        401 => return Err(OidcError::WrongPassword),
+        403 => return Err(proxy(basic)),
+        _ => {
+            return Err(OidcError::Refused(plain(&String::from_utf8_lossy(&r.body))));
+        }
     }
     let reply: raw::LoginReply =
         serde_json::from_slice(&r.body).map_err(|_| OidcError::BadReply)?;

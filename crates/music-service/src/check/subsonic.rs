@@ -49,7 +49,7 @@ pub(super) async fn run(
     let Some(r) = timed(t, Request::get(url, target.basic.clone()), &mut c).await else {
         return c;
     };
-    if let Some(p) = in_front(&r, &target.basic, "not_subsonic") {
+    if let Some(p) = in_front(&r, target, "not_subsonic") {
         c.problem = Some(p.into());
         return c;
     }

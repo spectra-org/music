@@ -133,13 +133,14 @@ Singleton {
             server: kindName(kind),
             bits: bits,
             warns: {
-                no_openid: "Browser sign-in (OpenID Connect) is off in this Audiobookshelf: use an API token."
+                no_openid: "Browser sign-in (OpenID Connect) is off in this Audiobookshelf: use its user and password or an API key."
             },
             problems: {
                 not_found: ["Nothing there (404)", abs ? "Use the address Audiobookshelf's web UI has." : "Use the address the web UI has, without /rest."],
                 auth: [abs ? "The token was refused" : "Wrong user or password", abs ? "Make a new API key in Audiobookshelf (Settings › API Keys)." : "The server answered, but did not take them."],
-                not_subsonic: ["That is not a Subsonic server", "Check the address (the web UI's, without /rest). A login page in front? Turn on \"A login page in front\"."],
-                not_abs: ["That is not Audiobookshelf", "Check the address. A login page in front? Turn on \"A login page in front\"."],
+                not_subsonic: ["That is not a Subsonic server", "Check the address (the web UI's, without /rest)."],
+                not_abs: ["That is not Audiobookshelf", "Check the address: the server's, not a page of its web UI (no /login at the end)."],
+                blocked: ["Something in front refused the request", "Not a login Spectra can answer (only HTTP Basic is): let " + (abs ? "/status, /auth/ and /api/" : "/rest/") + " through to the server."],
                 old_service: ["The music service is older than the app", "Restart it: spectra-music restart (playback goes on)."],
                 no_service: ["The music service is not running", "It starts on use; try again in a moment."]
             }
@@ -185,7 +186,8 @@ Singleton {
             store: "The library store failed",
             not_keyring: "Signed in by file or command: change it in music.toml",
             no_openid: "OpenID Connect is not on in Audiobookshelf",
-            redirect_rejected: "Audiobookshelf does not allow this redirect address",
+            redirect_rejected: "Audiobookshelf does not allow the sign-in to come back to " + (a?.redirect || "this app") + ". An admin adds it under Settings › Authentication › OpenID Connect › Allowed Mobile Redirect URIs; or sign in with a password or an API key.",
+            wrong_password: "Wrong user or password",
             session_lost: "Audiobookshelf lost the sign-in; try again",
             proxy_in_front: "A login page answered instead of Audiobookshelf"
         });

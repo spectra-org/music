@@ -7,7 +7,7 @@ A music app for Linux: albums, playlists, lyrics, podcasts and audiobooks from y
 | Server | Sign-in |
 | --- | --- |
 | Navidrome and other Subsonic/OpenSubsonic servers | user and password, or an API key |
-| Audiobookshelf (podcasts, audiobooks) | OpenID Connect in the browser, or an API token |
+| Audiobookshelf (podcasts, audiobooks) | OpenID Connect in the browser, its user and password, or an API key |
 | LRCLIB, for synced lyrics the server lacks (`[lyrics] online`) | none |
 
 Several servers are merged into one library. Secrets go to the keyring, or come from a `password_file` or `password_command`.

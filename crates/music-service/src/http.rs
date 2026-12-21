@@ -94,7 +94,8 @@ pub struct Response {
     pub status: u16,
     pub content_type: Option<String>,
     pub body: Vec<u8>,
-    /// `Location` and every `Set-Cookie` (names lowercase; the login).
+    /// `Location`, every `Set-Cookie` (the login) and `WWW-Authenticate`
+    /// (a proxy's Basic login); names lowercase.
     pub headers: Vec<(String, String)>,
 }
 
@@ -202,7 +203,7 @@ fn send(agent: &ureq::Agent, req: Request) -> Result<Response, NetError> {
         .and_then(|v| v.to_str().ok())
         .map(str::to_string);
     let status = resp.status().as_u16();
-    let headers = ["location", "set-cookie"]
+    let headers = ["location", "set-cookie", "www-authenticate"]
         .iter()
         .flat_map(|n| {
             resp.headers()

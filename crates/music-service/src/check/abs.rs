@@ -17,7 +17,7 @@ pub(super) async fn run(
     let Some(r) = timed(t, status, &mut c).await else {
         return c;
     };
-    if let Some(p) = in_front(&r, &target.basic, "not_abs") {
+    if let Some(p) = in_front(&r, target, "not_abs") {
         c.problem = Some(p.into());
         return c;
     }
@@ -40,10 +40,13 @@ pub(super) async fn run(
         ),
         None => "Audiobookshelf".into(),
     });
-    c.openid = v
-        .get("authMethods")
-        .and_then(Value::as_array)
-        .is_some_and(|m| m.iter().any(|x| x.as_str() == Some("openid")));
+    let method = |name: &str| {
+        v.get("authMethods")
+            .and_then(Value::as_array)
+            .is_some_and(|m| m.iter().any(|x| x.as_str() == Some(name)))
+    };
+    c.openid = method("openid");
+    c.local = method("local");
     let Some(Creds::ApiKey(token)) = &target.creds else {
         c.ok = true;
         if !c.openid {

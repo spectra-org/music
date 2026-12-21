@@ -106,6 +106,26 @@ fn reply(abs: &Mutex<Abs>, r: &Request) -> Response {
                 )
             }
         }
+        "/login" => {
+            assert_eq!(r.method, crate::http::Method::Post);
+            let tokens = r
+                .headers
+                .iter()
+                .any(|(n, v)| n == "x-return-tokens" && v == "true");
+            let body: serde_json::Value =
+                serde_json::from_slice(r.body.as_deref().unwrap_or_default()).unwrap();
+            if !a.auth_methods.contains("local")
+                || body["username"] != "me"
+                || body["password"] != "pw"
+            {
+                return status("Unauthorized", "text/plain", 401);
+            }
+            assert!(
+                tokens,
+                "x-return-tokens: true, else the refresh token is only a cookie"
+            );
+            json(r#"{"user":{"accessToken":"fake-access","refreshToken":"fake-refresh"}}"#)
+        }
         "/api/me" => match r.bearer.as_deref() {
             Some("fake-access" | "fake-old") => json("{}"),
             _ => status("Unauthorized", "text/plain", 401),
@@ -166,6 +186,7 @@ async fn run(
             proxy: false,
             abs: true,
             token: false,
+            password: false,
         },
         t,
         Arc::new(|| "s".into()),
@@ -360,4 +381,99 @@ async fn proxy_page_and_openid_off() {
         server::status(&t, BASE, &None).await.err(),
         Some(OidcError::NotAbs)
     );
+}
+
+/// A user-and-password login (`local` on in ABS) with these answers.
+async fn password_login(abs: Abs, user: &str, pw: &str) -> Run {
+    let abs = Arc::new(Mutex::new(abs));
+    let a = abs.clone();
+    let (t, _) = fake_transport(move |r| reply(&a, r));
+    let fake = Arc::new(FakeStore::default());
+    let store: Arc<dyn SecretStore> = fake.clone();
+    let (user, pw) = (user.to_string(), pw.to_string());
+    let mut answers = move |q: &str, _: bool| -> std::io::Result<String> {
+        Ok(if q.starts_with("Server user") {
+            user.clone()
+        } else if q.starts_with("Server password") {
+            pw.clone()
+        } else {
+            panic!("asked {q}")
+        })
+    };
+    let r = login(
+        Login {
+            name: "books".into(),
+            url: BASE.into(),
+            user: None,
+            proxy: false,
+            abs: true,
+            token: false,
+            password: true,
+        },
+        t,
+        Arc::new(|| "s".into()),
+        &store,
+        &mut answers,
+        None,
+    )
+    .await;
+    Run {
+        r,
+        store: fake,
+        said: Vec::new(),
+        opened: Vec::new(),
+    }
+}
+
+#[spectra_rt::test]
+async fn user_and_password_store_both_tokens() {
+    let run = password_login(abs_allowing(APP_REDIRECT), "me", "pw").await;
+    assert!(run.r.is_ok(), "{:?}", run.r.err());
+    let items = run.store.items.lock().unwrap().clone();
+    assert_eq!(items["music/books"], "fake-access");
+    assert_eq!(items["music/books/refresh"], "fake-refresh");
+    assert!(run.opened.is_empty(), "no browser");
+    let run = password_login(abs_allowing(APP_REDIRECT), "me", "nope").await;
+    assert_eq!(
+        run.r.err(),
+        Some(LoginError::Oidc(OidcError::WrongPassword))
+    );
+    assert!(run.store.items.lock().unwrap().is_empty());
+}
+
+#[spectra_rt::test]
+async fn abs_own_answers_are_not_a_proxy() {
+    let pkce = super::pkce::Pkce::new();
+    // ABS sends errors of the flow to its own login page.
+    let (t, _) = fake_transport(|_| Response {
+        status: 302,
+        headers: vec![(
+            "location".into(),
+            "/login?error=OpenID%20not%20configured".into(),
+        )],
+        ..Default::default()
+    });
+    let e = server::start(&t, BASE, &None, APP_REDIRECT, &pkce)
+        .await
+        .err();
+    assert!(matches!(e, Some(OidcError::Refused(_))), "{e:?}");
+    // Express answers its plain errors as text/html.
+    let (t, _) = fake_transport(|_| status("Invalid code_challenge_method", "text/html", 400));
+    let e = server::start(&t, BASE, &None, APP_REDIRECT, &pkce)
+        .await
+        .err();
+    assert!(matches!(e, Some(OidcError::Refused(_))), "{e:?}");
+    // A forward-auth portal on another host is one.
+    let (t, _) = fake_transport(|_| Response {
+        status: 302,
+        headers: vec![(
+            "location".into(),
+            "https://auth.example.invalid/?rd=x".into(),
+        )],
+        ..Default::default()
+    });
+    let e = server::start(&t, BASE, &None, APP_REDIRECT, &pkce)
+        .await
+        .err();
+    assert_eq!(e, Some(OidcError::ProxyInFront));
 }

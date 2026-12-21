@@ -53,6 +53,7 @@ pub(in crate::run) fn kind(e: &LoginError) -> &'static str {
             OidcError::RedirectRejected(_) => "redirect_rejected",
             OidcError::Refused(_) | OidcError::NotAllowed => "auth",
             OidcError::SessionLost => "session_lost",
+            OidcError::WrongPassword => "wrong_password",
             OidcError::Denied(_) => "denied",
             OidcError::TimedOut(_) => "timed_out",
             OidcError::BadReply => "bad_reply",
@@ -79,7 +80,7 @@ fn answers(f: &MusicAccountForm) -> impl FnMut(&str, bool) -> std::io::Result<St
             f.proxy_password
                 .clone()
                 .filter(|p| !p.is_empty())
-                .or_else(|| f.password.clone())
+                .or_else(|| f.password.clone().filter(|_| f.method != "password"))
                 .unwrap_or_default()
         } else if q.starts_with("Audiobookshelf API token") {
             s(&f.token)
@@ -107,7 +108,9 @@ pub(in crate::run) fn for_new(f: &MusicAccountForm) -> Result<(Login, Added), &'
         username: if abs { None } else { user.clone() },
         proxy_auth: f.proxy,
         proxy_username: if abs {
-            proxy_user.clone().or(user.clone())
+            proxy_user
+                .clone()
+                .or(user.clone().filter(|_| f.method != "password"))
         } else {
             proxy_user.clone()
         },
@@ -129,6 +132,7 @@ pub(in crate::run) fn for_new(f: &MusicAccountForm) -> Result<(Login, Added), &'
         proxy: f.proxy,
         abs,
         token: abs && f.method == "token",
+        password: abs && f.method == "password",
     };
     Ok((login, added))
 }
@@ -163,6 +167,7 @@ pub(in crate::run) fn for_existing(
         proxy,
         abs,
         token: abs && f.method == "token",
+        password: abs && f.method == "password",
     })
 }
 
@@ -186,13 +191,20 @@ pub(in crate::run) fn start(
 ) -> SignInRun {
     let (paste, back) = mpsc::unbounded_channel::<String>();
     let (cancel, mut cancelled) = mpsc::unbounded_channel::<()>();
+    let browser_login = login.abs && !login.token && !login.password;
+    let redirect = if oauth::handler_installed(&|k| std::env::var_os(k)) {
+        APP_REDIRECT
+    } else {
+        PASTE_REDIRECT
+    };
     let info = MusicSignIn {
         account: login.name.clone(),
         step: "checking".into(),
+        // Known at once: an ABS that refuses it is told which to allow.
+        redirect: browser_login.then(|| redirect.to_string()),
         ..Default::default()
     };
     let mut prompt = answers(form);
-    let browser_login = login.abs && !login.token;
     let handback = paste.clone();
     std::thread::spawn(move || {
         let out = spectra_rt::block_on(async move {
@@ -203,11 +215,6 @@ pub(in crate::run) fn start(
             ) {
                 (true, Some(p)) => oauth::listen(&p, handback).await.ok(),
                 _ => None,
-            };
-            let redirect = if oauth::handler_installed(&|k| std::env::var_os(k)) {
-                APP_REDIRECT
-            } else {
-                PASTE_REDIRECT
             };
             let mut open = |u: &str| {
                 url(u.to_string(), redirect.to_string());
@@ -295,9 +302,23 @@ mod tests {
             ..Default::default()
         };
         let (l, a) = for_new(&f).unwrap();
-        assert!(l.abs && l.token);
+        assert!(l.abs && l.token && !l.password);
         assert_eq!(a.kind, "audiobookshelf");
         assert_eq!(a.username, None);
+        // ABS's own user and password: never the proxy's too.
+        let f = MusicAccountForm {
+            method: "password".into(),
+            username: Some("me".into()),
+            password: Some("pw".into()),
+            proxy: true,
+            ..f
+        };
+        let (l, a) = for_new(&f).unwrap();
+        assert!(l.password && !l.token && l.user.is_none());
+        assert_eq!(a.proxy_username, None);
+        let mut p = answers(&f);
+        assert_eq!(p("Server user: ", false).unwrap(), "me");
+        assert_eq!(p("Proxy password for x: ", true).unwrap(), "");
     }
 
     #[test]

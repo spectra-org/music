@@ -70,6 +70,9 @@ pub struct Login {
     pub abs: bool,
     /// With `abs`: `--token` (paste an API token) instead of the browser.
     pub token: bool,
+    /// With `abs`: its own user and password (`local` on in ABS) instead
+    /// of the browser (the app's form; the CLI has the browser and `--token`).
+    pub password: bool,
 }
 
 pub struct Done {
@@ -109,6 +112,7 @@ pub async fn login(
             user: l.user,
             proxy: l.proxy,
             token: l.token,
+            password: l.password,
             browser,
         };
         return abs::login(how, transport, store, prompt).await;

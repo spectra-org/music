@@ -1,6 +1,7 @@
 //! `spectra-music login --kind audiobookshelf <url>`: by default the
 //! browser login (ABS's OpenID Connect, e.g. Authelia; `browser`), with
-//! `--token` a pasted API token (Settings > API Keys; no echo). With
+//! `--token` a pasted API token (Settings > API Keys; no echo); the app's
+//! form also offers ABS's own user and password (`password`). With
 //! `--proxy basic` also the proxy's user and password. Checked against the
 //! server, stored in the keyring (`music/<name>`, the refresh token as
 //! `music/<name>/refresh`), the config lines printed.
@@ -35,6 +36,8 @@ pub struct How<'a> {
     pub proxy: bool,
     /// `--token`: a pasted API token instead of the browser.
     pub token: bool,
+    /// ABS's own user and password instead of the browser.
+    pub password: bool,
     pub browser: Option<Browser<'a>>,
 }
 
@@ -68,6 +71,7 @@ pub(super) async fn login(
         user,
         proxy,
         token,
+        password,
         browser,
     } = h;
     let pasted = if token {
@@ -83,14 +87,33 @@ pub(super) async fn login(
     } else {
         None
     };
+    let own = if password && pasted.is_none() {
+        let u = ask(prompt, "Server user: ", false)?;
+        if u.is_empty() {
+            return Err(LoginError::Empty("user"));
+        }
+        let p = ask(prompt, &format!("Server password for {u}: "), true)?;
+        if p.is_empty() {
+            return Err(LoginError::Empty("password"));
+        }
+        Some((u, p))
+    } else {
+        None
+    };
     let basic = if proxy {
         Some(proxy_basic(user, prompt)?)
     } else {
         None
     };
-    let (access, refresh, version, how) = match (pasted, browser) {
-        (Some(t), _) => (t, None, None, "an API token"),
-        (None, Some(b)) => {
+    let (access, refresh, version, how) = match (pasted, own, browser) {
+        (Some(t), _, _) => (t, None, None, "an API token"),
+        (None, Some((u, p)), _) => {
+            let got = server::password(&transport, &url, &basic, &u, &p)
+                .await
+                .map_err(LoginError::Oidc)?;
+            (got.access, got.refresh, None, "the user and password")
+        }
+        (None, None, Some(b)) => {
             let got = browser::login(&url, &basic, &transport, b)
                 .await
                 .map_err(LoginError::Oidc)?;
@@ -101,7 +124,7 @@ pub(super) async fn login(
                 "the browser login",
             )
         }
-        (None, None) => return Err(LoginError::Input(std::io::ErrorKind::Unsupported)),
+        (None, None, None) => return Err(LoginError::Input(std::io::ErrorKind::Unsupported)),
     };
     Abs::new(&url, access.clone(), basic.clone(), transport)
         .ping()

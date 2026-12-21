@@ -75,23 +75,45 @@ fn html(r: &Response) -> bool {
         || r.body.trim_ascii_start().starts_with(b"<")
 }
 
-/// A reply that is not the server's own: a redirect, a refusal before it,
-/// or not there at all; `other`: the "not this kind of server" kind (a
-/// redirect elsewhere than a login). `None`: look at the body.
-fn in_front(r: &Response, basic: &Option<Basic>, other: &'static str) -> Option<&'static str> {
+/// The host of an address (`https://host:port/…` -> `host:port`), lowercase.
+pub(crate) fn host_of(url: &str) -> String {
+    url.split_once("://")
+        .map_or("", |(_, rest)| rest)
+        .split(['/', '?', '#'])
+        .next()
+        .unwrap_or("")
+        .to_ascii_lowercase()
+}
+
+/// A reply that is not the server's own: a login in front, a refusal
+/// before it, or not there at all; `other`: the "not this kind of server"
+/// kind. `None`: look at the body. A login page is one Spectra can answer
+/// (HTTP Basic: a 401 with `WWW-Authenticate: Basic`) or a redirect to a
+/// login on another host (a forward-auth portal); a redirect on the
+/// server's own host (its web UI's login) is the wrong address, and a
+/// refusal without Basic is `blocked`.
+fn in_front(r: &Response, target: &Target, other: &'static str) -> Option<&'static str> {
+    let login = if target.basic.is_some() {
+        "proxy_auth"
+    } else {
+        "login_page"
+    };
     match r.status {
         300..=399 => {
             let to = r.header("location").unwrap_or("").to_ascii_lowercase();
-            let login = ["login", "auth", "sso", "signin"]
+            let elsewhere = to.contains("://") && host_of(&to) != host_of(&target.url);
+            let words = ["login", "auth", "sso", "signin"]
                 .iter()
                 .any(|w| to.contains(w));
-            Some(if login { "login_page" } else { other })
+            Some(if elsewhere && words { login } else { other })
         }
-        401 | 403 if html(r) || r.body.is_empty() => Some(if basic.is_some() {
-            "proxy_auth"
-        } else {
-            "login_page"
-        }),
+        401 if r
+            .header("www-authenticate")
+            .is_some_and(|w| w.trim_start().to_ascii_lowercase().starts_with("basic")) =>
+        {
+            Some(login)
+        }
+        401 | 403 if html(r) || r.body.is_empty() => Some("blocked"),
         404 => Some("not_found"),
         _ => None,
     }
