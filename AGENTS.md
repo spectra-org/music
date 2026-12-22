@@ -19,6 +19,7 @@ The brief for this repo; the project-wide rules follow at the end. Tier: stable.
 - Quickshell has one app id per process (`//@ pragma AppId spectra-music` in `music-app.qml`); one app instance, a second start raises the first.
 - Covers: JPEG/PNG only (WebP is a `.none` marker). `SPECTRA_MPV_LOG=1` writes a redacted mpv log to `music/mpv.log`. A crash comes back paused (player.json saved every 5 s while playing).
 - Keys: one table in `shell/modules/music/keys.js`; the `?` cheat sheet is generated from it, never edit it by hand.
+- The editor's qmlls runs outside the dev shell and takes its import paths (Qt, Quickshell) from `.qmlls.ini` (git-ignored), which the dev shell writes on entry: enter it (or `direnv reload`) after a `flake.lock` change, then restart qmlls.
 
 ## Live test
 1. Gallery: `nix develop -c spectra-org/shell/tools/gallery/render.sh <out> all MusicApp,MusicWindow,MusicAccounts,MusicStates` and look at the PNGs.
