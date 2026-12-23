@@ -1,16 +1,17 @@
 # Spectra Music
 
-A music app for Linux: albums, playlists, lyrics, podcasts and audiobooks from your own servers. A background service plays through mpv and keeps playing when the window is closed; media keys work through MPRIS. It works on its own or with the [Spectra shell](https://github.com/spectra-org/shell), which adds a drawer, panel or widget for it and the media card.
+A music app for Linux that plays from your own servers.
 
 ![The music window](https://spectra-org.github.io/shots/catppuccin-macchiato/MusicWindow-filled--float.webp)
 
-| Server | Sign-in |
-| --- | --- |
-| Navidrome and other Subsonic/OpenSubsonic servers | user and password, or an API key |
-| Audiobookshelf (podcasts, audiobooks) | OpenID Connect in the browser, its user and password, or an API key |
-| LRCLIB, for synced lyrics the server lacks (`[lyrics] online`) | none |
+## Features
 
-Several servers are merged into one library. Secrets go to the keyring, or come from a `password_file` or `password_command`.
+- Navidrome and other Subsonic/OpenSubsonic servers, and Audiobookshelf for podcasts and audiobooks.
+- Several servers merged into one library.
+- Synced lyrics, from the server or LRCLIB.
+- Plays through mpv in a background service, so music keeps going when the window is closed.
+- Media keys through MPRIS.
+- Works on its own. With the [Spectra shell](https://github.com/spectra-org/shell) you also get a drawer, panel or widget and the media card.
 
 ## Install
 
@@ -23,15 +24,29 @@ imports = [ inputs.spectra-music.homeManagerModules.default ];
 programs.spectra.music.enable = true;
 ```
 
-With the Spectra shell's module you need neither line: it includes this app, so `programs.spectra.music.enable = true` is enough. Then add a server on the app's Accounts page, or:
+With the Spectra shell's module, `programs.spectra.music.enable = true` is enough.
+
+## Usage
 
 ```sh
-spectra-music login https://music.example.com
+spectra-music login https://music.example.com   # or the app's Accounts page
 spectra-music app
+spectra-music toggle | next | prev
 ```
 
-Settings go under `programs.spectra.music.settings` or in `~/.config/spectra/music.toml`. Every setting: https://spectra-org.github.io/apps/music. Audiobookshelf's sign-in needs a redirect address added on the server; that, the CLI and how the app works inside are in `docs/details.md`.
+Passwords go to the keyring, or come from a `password_file` or `password_command`.
 
-## Licence
+## Configuration
 
-GPL-3.0-only (`LICENSE`). Shared code comes from the [kit](https://github.com/spectra-org/kit).
+Settings go in `programs.spectra.music.settings` or `~/.config/spectra/music.toml`. Every setting: [spectra-org.github.io/apps/music](https://spectra-org.github.io/apps/music). Audiobookshelf sign-in, the full CLI and how it works: [`docs/details.md`](docs/details.md).
+
+## Development
+
+```sh
+nix develop -c cargo test --workspace
+nix flake check
+```
+
+## License
+
+GPL-3.0-only. Shared code comes from the [kit](https://github.com/spectra-org/kit).

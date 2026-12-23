@@ -18,6 +18,17 @@ A music app for Navidrome / Subsonic / OpenSubsonic servers, part of Spectra
 - `nix/`: the package (`nix build .#spectra-music`), the launcher entry
   "Spectra Music" and its icon.
 
+## What it supports
+
+| Server | Sign-in |
+| --- | --- |
+| Navidrome and other Subsonic/OpenSubsonic servers | user and password, or an API key |
+| Audiobookshelf (podcasts, audiobooks) | OpenID Connect in the browser, its user and password, or an API key |
+| LRCLIB, for synced lyrics the server lacks (`[lyrics] online`) | none |
+
+Several servers are merged into one library. Secrets go to the keyring, or come from a `password_file` or `password_command`.
+
+
 ## How it works now
 
 - One service per session, `spectra-music serve`, owns everything: library store and sync, covers, lyrics, the queue, the player (mpv), MPRIS ("Spectra"), scrobbles, accounts. Socket `$XDG_RUNTIME_DIR/spectra-music.sock` (or `<SPECTRA_SOCKET>-music`), log `music/service.log` in the state dir. It outlives the daemon and the shell, and ends 10 s after it has nothing to play and no client.
