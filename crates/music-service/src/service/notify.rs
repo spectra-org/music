@@ -1,5 +1,5 @@
 //! Telling systemd that a taking-over service is now the unit's main
-//! process (108): under the home-manager unit (107, `NotifyAccess=all`) a
+//! process: under the home-manager unit (`NotifyAccess=all`) a
 //! hand-over runs from `ExecReload` (`spectra-music handover`), so the new
 //! service is a child of the reload, not the unit's main process. Before the
 //! old one is asked to go, the new one sends `MAINPID=<own pid>` to

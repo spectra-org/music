@@ -1,4 +1,4 @@
-//! The service's clients (083): the music app, the Spectra daemon and shell,
+//! The service's clients: the music app, the Spectra daemon and shell,
 //! the CLI. Each connection gets `hello` and the state, then every state
 //! change, cover and raise; its requests go onto the bus with an id and the
 //! reply comes back to it alone (75 s at most, else a failure reply, as the

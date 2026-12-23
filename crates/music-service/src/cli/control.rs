@@ -1,4 +1,4 @@
-//! `spectra-music status|sync|play|…|quit|restart` (083): straight to the
+//! `spectra-music status|sync|play|…|quit|restart`: straight to the
 //! service's socket. Controls start the service when none answers; status
 //! and quit never do.
 
@@ -79,7 +79,7 @@ impl Link {
 }
 
 /// Starts the service (`<this binary> serve [args]`): detached, or through
-/// its systemd unit when one owns it (107).
+/// its systemd unit when one owns it.
 pub fn start(p: &Paths, args: &[&str]) -> anyhow::Result<()> {
     let exe = std::env::current_exe().context("finding this executable")?;
     let mut a = vec!["serve"];
@@ -123,7 +123,7 @@ pub async fn status(p: &Paths) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// `libraries [account]` (086): the servers' libraries, once the accounts
+/// `libraries [account]`: the servers' libraries, once the accounts
 /// have answered (up to 10 s).
 pub async fn libraries(p: &Paths, account: Option<String>) -> anyhow::Result<()> {
     let mut l = connect_or_start(p).await?;
@@ -266,7 +266,7 @@ pub async fn holder(sock: &Path) -> anyhow::Result<Option<(u32, launch::Build)>>
 
 /// `restart`: a new service (this binary) takes over and carries on
 /// playing (080's handover); picks up a rebuilt or updated one, or starts
-/// mpv again. Under the systemd unit (107) through it (`reload-or-restart`,
+/// mpv again. Under the systemd unit through it (`reload-or-restart`,
 /// whose reload is `handover`, told to go ahead even on the same build).
 pub async fn restart(p: &Paths) -> anyhow::Result<()> {
     let old = holder(&p.socket).await?.map(|(pid, _)| pid);

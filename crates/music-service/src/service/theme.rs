@@ -1,4 +1,4 @@
-//! The app's own look (083): music.toml `[theme]` / `[look]` written to
+//! The app's own look: music.toml `[theme]` / `[look]` written to
 //! `<state>/spectra/music/theme.json` in the shape of Spectra's theme.json
 //! ({scheme, colours, style, font}). The shared QML kit uses it only while
 //! Spectra's own file is missing; without these keys the file is removed

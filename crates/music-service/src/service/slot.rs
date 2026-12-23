@@ -1,6 +1,5 @@
-//! The player engine inside the service (083): what was the player process
-//! (075) now runs as a task of the service. The library side reaches it
-//! through `PlayerHost` as before; a connection is a pair of channels into
+//! The player engine inside the service, a task of it. The library side
+//! reaches it through `PlayerHost`; a connection is a pair of channels into
 //! the engine's inbox instead of a socket. `spawn` starts the engine again
 //! after it stopped (music off, then on); once the service quits it never
 //! starts again.

@@ -1,4 +1,4 @@
-//! `spectra-music` (083): see `cli::USAGE`.
+//! `spectra-music`: see `cli::USAGE`.
 
 use std::sync::Arc;
 
@@ -28,7 +28,7 @@ fn main() -> std::process::ExitCode {
     }
 }
 
-/// mpv (072): `SPECTRA_MPV_ARGS` (whitespace-separated) adds options, e.g.
+/// mpv: `SPECTRA_MPV_ARGS` (whitespace-separated) adds options, e.g.
 /// `--ao=null` for silent checks; `SPECTRA_MPV_LOG=1` writes mpv's verbose
 /// log, redacted, to music/mpv.log in the state dir. Its IPC sockets go to
 /// `$XDG_RUNTIME_DIR/spectra` (else the state dir).

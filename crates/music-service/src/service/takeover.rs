@@ -1,9 +1,9 @@
-//! Taking over (083) from whoever plays now, without stopping the music:
+//! Taking over from whoever plays now, without stopping the music:
 //! an older service on our socket (`spectra-music restart`, a rebuild the
-//! daemon wants) or a `spectra player` from before 083 (075) on its own
+//! daemon wants) or a `spectra player` of an older build on its own
 //! socket. Both get `quit` with `handover`: they save with the handover
 //! flag, give up socket, lock and MPRIS and keep their mpv playing until
-//! ours has loaded the track where they are (080), then stop.
+//! ours has loaded the track where they are, then stop.
 
 use std::path::Path;
 use std::time::Duration;
@@ -37,7 +37,7 @@ async fn ask_to_go(sock: &Path, lines: &[String]) -> std::io::Result<bool> {
     Ok(true)
 }
 
-/// A `spectra player` (075) on `sock`: hands over. True when one was there.
+/// A `spectra player` on `sock`: hands over. True when one was there.
 pub async fn legacy_player(sock: &Path) -> bool {
     let lines = [
         link::line(&ToPlayer::Hello { v: link::VERSION }),

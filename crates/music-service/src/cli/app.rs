@@ -1,4 +1,4 @@
-//! `spectra-music app` (082, 083): the music app is its own Quickshell
+//! `spectra-music app`: the music app is its own Quickshell
 //! process, `qs -p <app dir>/music-app.qml` (shell in the repo,
 //! share/spectra-music/shell in the package), asked over IPC target
 //! `musicapp` or started detached. The work is the kit's (spectra-qsapp,

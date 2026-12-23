@@ -1,4 +1,4 @@
-//! `spectra-music` (083): the service and its command line. Arguments are
+//! `spectra-music`: the service and its command line. Arguments are
 //! read by hand (a handful of words; no argument parser in the music app).
 
 mod app;
@@ -54,13 +54,13 @@ pub enum Cmd {
     },
     App(spectra_qsapp::Args),
     Login(login::Args),
-    /// `login --callback <address>`: the `spectramusic://` handler (086).
+    /// `login --callback <address>`: the `spectramusic://` handler.
     LoginCallback(String),
     Logout {
         name: String,
     },
     Status,
-    /// `libraries [account]` (086).
+    /// `libraries [account]`.
     Libraries(Option<String>),
     /// `sync [--full]`.
     Sync {
@@ -68,7 +68,7 @@ pub enum Cmd {
     },
     Action(&'static str),
     Restart,
-    /// `handover` (108): restart, started directly (the unit's ExecReload).
+    /// `handover`: restart, started directly (the unit's ExecReload).
     Handover,
     Quit,
     Help,

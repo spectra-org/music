@@ -1,4 +1,4 @@
-//! The music service (083): `spectra-music serve`. One process owns
+//! The music service: `spectra-music serve`. One process owns
 //! everything music: the library side (`run`: account, store, sync, covers,
 //! lyrics) and the player engine (`engine`: queue, mpv, MPRIS, scrobbles),
 //! and answers clients on its socket (`clients`, music-core's `protocol`).
@@ -73,7 +73,7 @@ fn load(src: &Source, dir: &std::path::Path) -> Option<Config> {
             }
             let path = dir.join(config::overlay::FILE);
             let mut ov = config::overlay::load(&path);
-            // music.toml's accounts move into the app once (106); never
+            // music.toml's accounts move into the app once; never
             // over a file that could not be read.
             let used = config::overlay::used_before(dir);
             let readable = spectra_accounts::store::read(&path).is_ok();
@@ -134,7 +134,7 @@ async fn claim(o: &Opts) -> anyhow::Result<Option<engine::Bound>> {
         eprintln!("music: {want} was replaced already (by {now}); nothing to hand over");
         return Ok(None);
     }
-    // Under the systemd unit (108): this one becomes its main process first.
+    // Under the systemd unit: this one becomes its main process first.
     notify::become_main().await;
     takeover::older_service(&o.socket).await;
     Ok(engine::claim(&o.socket, Duration::from_secs(5)).await?)
@@ -160,7 +160,7 @@ pub async fn serve(mut o: Opts) -> anyhow::Result<()> {
     let (state_tx, state_rx) = wch::channel(clients::Shared::default());
     let (ctl_tx, mut ctl) = mpsc::unbounded_channel::<Ctl>();
     let sharing = Arc::new(AtomicBool::new(false));
-    // Which build this is (108): clients replace another install.
+    // Which build this is: clients replace another install.
     let me = spectra_music_core::launch::Build::running();
     let ctx = Arc::new(clients::Ctx {
         bus: bus.clone(),

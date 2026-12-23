@@ -1,4 +1,4 @@
-//! The service's own bus (083): what the library side (`run`) hears and
+//! The service's own bus: what the library side (`run`) hears and
 //! says. The socket server (`service`) turns client lines into requests and
 //! the replies back into lines; a host shell's privacy state comes in as
 //! `Sharing`. Broadcast, capacity 256 (as Spectra's bus).

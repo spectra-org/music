@@ -166,7 +166,7 @@ pub struct MusicInfo {
     #[serde(default = "default_close")]
     pub close: String,
     /// With place `window`: `[music] decorations`, auto (default), app,
-    /// system or none (179).
+    /// system or none.
     #[serde(default = "default_decorations")]
     pub decorations: String,
     /// `[music] shuffle_button`: a shuffle button in the
