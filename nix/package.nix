@@ -59,7 +59,7 @@ stdenvNoCC.mkDerivation {
         ${spectra-qml-kit.linkIn} shell
         cp -rL shell $out/share/spectra-music/shell
         chmod -R u+w $out/share/spectra-music/shell
-        install -Dm644 nix/spectra-music.svg $out/share/icons/hicolor/scalable/apps/spectra-music.svg
+        ${spectra-qml-kit.installIcon} nix/icon-template.svg spectra-music $out
         wrapProgram $out/bin/spectra-music \
           --set-default SPECTRA_QS ${quickshell}/bin/qs \
           --set-default SPECTRA_MUSIC $out/bin/spectra-music \
