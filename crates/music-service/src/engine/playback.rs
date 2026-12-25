@@ -126,6 +126,8 @@ impl Engine {
                 if self.preloading {
                     self.preloading = false;
                     self.end_preload();
+                    // mpv comes back playing, as the take-over meant to.
+                    self.playing = true;
                 }
                 if self.loaded {
                     let at = self.position_now();
@@ -178,7 +180,9 @@ impl Engine {
                 }
             }
             PlayerEvent::Paused(paused) => {
-                if self.loaded && self.playing == paused {
+                // While taking over these are about the paused load, and late
+                // ones would pass for the playing to come.
+                if self.loaded && !self.preloading && self.playing == paused {
                     self.mark_playing(!paused);
                 }
             }

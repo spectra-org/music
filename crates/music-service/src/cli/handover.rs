@@ -50,11 +50,10 @@ pub async fn run(p: &Paths) -> anyhow::Result<()> {
         println!("The music service (pid {pid}) is this build already; nothing to hand over.");
         return Ok(());
     }
-    let pid_arg = now.as_ref().map(|(pid, _)| pid.to_string());
-    let mut args = vec!["serve", "--take-over"];
-    if let Some(a) = &pid_arg {
-        args.extend(["--replace", a]);
-    }
+    // 0: nobody there (between two services): whoever took the socket
+    // meanwhile is left alone.
+    let replace = now.map_or(0, |(pid, _)| pid).to_string();
+    let args = ["serve", "--take-over", "--replace", &replace];
     let pid = launch::spawn_detached(&bin, &args, &p.log).context("starting the music service")?;
     println!("A new music service (pid {pid}) takes over.");
     Ok(())

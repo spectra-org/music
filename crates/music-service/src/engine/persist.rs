@@ -77,7 +77,9 @@ impl Engine {
     /// The last save: `handover` keeps playing for the next player; a plain
     /// quit comes back paused.
     pub(super) fn save_final(&mut self, handover: bool) {
-        let playing = handover && self.is_playing();
+        // A player still taking over carries the other's playing on: handed
+        // over again (a switch asks more than once), it stays playing.
+        let playing = handover && (self.is_playing() || self.preload.is_some() || self.carry_on);
         self.write(playing, handover);
         self.closed = true;
     }
@@ -96,8 +98,10 @@ impl Engine {
                 .map(|e| WireTrack::of(&e.track))
                 .collect(),
             index: self.queue.index(),
-            position: match self.resume {
-                Some((_, at)) if !self.loaded => at,
+            position: match (self.preload, self.resume) {
+                // Still taking over: where the other one plays now.
+                (Some((p, at)), _) => handover::position(p, at, self.saved_ms),
+                (None, Some((_, at))) if !self.loaded => at,
                 _ => self.position_now(),
             },
             playing,

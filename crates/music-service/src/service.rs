@@ -19,7 +19,7 @@ mod takeover;
 mod theme;
 
 use std::future::Future;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -116,32 +116,37 @@ fn load(src: &Source, dir: &std::path::Path) -> Option<Config> {
 }
 
 /// Claims the socket; with `take_over`, a running service hands over first.
-async fn claim(o: &Opts) -> anyhow::Result<Option<engine::Bound>> {
+async fn claim(
+    socket: &Path,
+    take_over: bool,
+    replaces: Option<u32>,
+) -> anyhow::Result<Option<engine::Bound>> {
     let wait = Duration::from_secs(3);
-    if let Some(b) = engine::claim(&o.socket, wait).await? {
-        return Ok(Some(b));
+    if !take_over {
+        return Ok(engine::claim(socket, wait).await?);
     }
-    if !o.take_over {
-        return Ok(None);
-    }
-    // One hand-over at a time (108 addendum): a switch, the daemon and the
-    // shell may each ask for one within a second.
-    let _turn = takeover::Turn::wait(&o.socket).await?;
-    if let Some(want) = o.replaces
-        && let Some(now) = takeover::holder_pid(&o.socket).await
+    // One take-over at a time (108 addendum): a switch, the daemon and the
+    // shell may each ask for one within a second. Also a free socket is only
+    // taken in turn: the one asking the old service to go gets it.
+    let _turn = takeover::Turn::wait(socket).await?;
+    if let Some(want) = replaces
+        && let Some(now) = takeover::holder_pid(socket).await
         && now != want
     {
         eprintln!("music: {want} was replaced already (by {now}); nothing to hand over");
         return Ok(None);
     }
+    if let Some(b) = engine::claim(socket, Duration::ZERO).await? {
+        return Ok(Some(b));
+    }
     // Under the systemd unit: this one becomes its main process first.
     notify::become_main().await;
-    takeover::older_service(&o.socket).await;
-    Ok(engine::claim(&o.socket, Duration::from_secs(5)).await?)
+    takeover::older_service(socket).await;
+    Ok(engine::claim(socket, Duration::from_secs(5)).await?)
 }
 
 pub async fn serve(mut o: Opts) -> anyhow::Result<()> {
-    let Some(bound) = claim(&o).await? else {
+    let Some(bound) = claim(&o.socket, o.take_over, o.replaces).await? else {
         eprintln!("music: one is already running ({})", o.socket.display());
         return Ok(());
     };
@@ -295,4 +300,24 @@ pub async fn serve(mut o: Opts) -> anyhow::Result<()> {
         l.wait().await;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[spectra_rt::test]
+    async fn a_take_over_claims_a_free_socket_only_in_turn() {
+        let t = tempfile::tempdir().unwrap();
+        let s = t.path().join("s.sock");
+        let turn = takeover::Turn::wait(&s).await.unwrap();
+        let other = {
+            let s = s.clone();
+            spectra_rt::spawn(async move { claim(&s, true, Some(1)).await.unwrap().is_some() })
+        };
+        spectra_rt::time::sleep(Duration::from_millis(300)).await;
+        assert!(!s.exists(), "taken past the one whose turn it is");
+        drop(turn);
+        assert!(other.await.unwrap());
+    }
 }

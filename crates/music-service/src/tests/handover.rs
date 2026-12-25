@@ -63,6 +63,63 @@ impl H {
     }
 }
 
+/// mpv reports `pause` late: the value from before the paused load can
+/// arrive after it, and the load's own one after `playback-restart`. The new
+/// player plays on all the same.
+#[spectra_rt::test]
+async fn handover_ignores_late_pause_reports() {
+    let mut h = start(true);
+    h.ready().await;
+    h.playing_at(0, 10.0).await;
+    let c = h.host.connect().await.unwrap();
+    c.tx.send(ToPlayer::Quit { handover: true }).unwrap();
+    h.wait_for("a new player", |h| h.host.spawns() == 2).await;
+    let mut cmds = Vec::new();
+    timeout(WAIT, async {
+        while !cmds.iter().any(|c| matches!(c, PlayerCmd::Load { .. })) {
+            cmds.extend(h.player.take());
+            spectra_rt::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("the paused load");
+    h.player.send(PlayerEvent::Paused(false));
+    h.player.send(PlayerEvent::Restarted);
+    h.player.send(PlayerEvent::Paused(true));
+    spectra_rt::time::sleep(Duration::from_millis(100)).await;
+    assert!(h.player.take().contains(&PlayerCmd::Pause(false)));
+    h.player.send(PlayerEvent::Paused(false));
+    spectra_rt::time::sleep(Duration::from_millis(100)).await;
+    // It plays: a toggle pauses.
+    h.act(action("toggle")).await.unwrap();
+    assert!(h.player.take().contains(&PlayerCmd::Pause(true)));
+}
+
+/// A switch asks for more than one take-over within a second: one that comes
+/// while the new player still loads paused hands the playing on, too.
+#[spectra_rt::test]
+async fn handover_while_preloading_keeps_playing() {
+    let mut h = start(true);
+    h.ready().await;
+    h.playing_at(0, 10.0).await;
+    let c = h.host.connect().await.unwrap();
+    c.tx.send(ToPlayer::Quit { handover: true }).unwrap();
+    h.wait_for("a new player", |h| h.host.spawns() == 2).await;
+    let mut cmds = Vec::new();
+    timeout(WAIT, async {
+        while !cmds.iter().any(|c| matches!(c, PlayerCmd::Load { .. })) {
+            cmds.extend(h.player.take());
+            spectra_rt::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("the paused load");
+    let c = h.host.connect().await.unwrap();
+    c.tx.send(ToPlayer::Quit { handover: true }).unwrap();
+    h.wait_for("a third player", |h| h.host.spawns() == 3).await;
+    h.takes_over_without_a_gap().await;
+}
+
 /// A rebuild doesn't replace the player; another link version does,
 /// and another build only with `player_handover = "build"`.
 #[test]

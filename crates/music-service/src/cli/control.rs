@@ -249,19 +249,21 @@ pub async fn quit(p: &Paths) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Who answers on the socket now: its hello's pid and build.
+/// Who answers on the socket now: its hello's pid and build. `None` also
+/// for one that closes before it says hello (it is just going).
 pub async fn holder(sock: &Path) -> anyhow::Result<Option<(u32, launch::Build)>> {
     let Ok(mut l) = Link::connect(sock).await else {
         return Ok(None);
     };
-    loop {
+    while let Ok(m) = l.next().await {
         if let ServerMsg::Hello {
             pid, build, exe, ..
-        } = l.next().await?
+        } = m
         {
             return Ok(Some((pid, launch::Build { exe, id: build })));
         }
     }
+    Ok(None)
 }
 
 /// `restart`: a new service (this binary) takes over and carries on
